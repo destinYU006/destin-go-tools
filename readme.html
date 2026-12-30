@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Destin Go Tools — Free Engineering Calculators</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#eef4fa;min-height:100vh;overflow-x:hidden;background:#0a0f16}
+.bg{position:fixed;inset:0;z-index:-2;background:linear-gradient(125deg,#0a0f16,#0d2b33,#123a4a,#0a0f16);background-size:300% 300%;animation:flow 18s ease infinite}
+@keyframes flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:-1;animation:float 12s ease-in-out infinite}
+.orb.a{width:420px;height:420px;background:#0e7c86;top:-120px;left:-80px}
+.orb.b{width:340px;height:340px;background:#2563eb;bottom:-100px;right:-60px;animation-delay:-6s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(36px)}}
+.wrap{max-width:1020px;margin:0 auto;padding:28px 20px 70px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:21px}.logo span{color:#2dd4bf}
+.lang{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:999px;overflow:hidden}
+.lang button{background:transparent;color:#cfe3ee;border:0;padding:8px 18px;cursor:pointer;font-size:14px;font-weight:600;transition:.25s}
+.lang button.on{background:#0e7c86;color:#fff}
+.hero{text-align:center;padding:64px 0 34px;animation:rise .9s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.badge{display:inline-block;background:rgba(45,212,191,.14);color:#5eead4;border:1px solid rgba(45,212,191,.35);padding:6px 16px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:20px}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.12;letter-spacing:-.02em}
+h1 em{font-style:normal;background:linear-gradient(90deg,#2dd4bf,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#a9bfd1;font-size:17px;max-width:720px;margin:18px auto 0;line-height:1.7}
+.cta{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta a{text-decoration:none;padding:13px 26px;border-radius:999px;font-weight:700;font-size:15px;transition:.25s}
+.cta a:hover{transform:translateY(-2px)}
+.cta .pri{background:linear-gradient(90deg,#0e7c86,#2563eb);color:#fff;box-shadow:0 10px 30px rgba(14,124,134,.45)}
+.cta .sec{border:1px solid rgba(255,255,255,.3);color:#eef4fa}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:44px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:26px;backdrop-filter:blur(8px);transition:.3s;animation:rise .9s ease both}
+.card:hover{transform:translateY(-5px);border-color:rgba(45,212,191,.55)}
+.card .ic{font-size:30px;margin-bottom:12px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{color:#a9bfd1;font-size:14.5px;line-height:1.7;min-height:74px}
+.card a{display:inline-block;margin-top:14px;color:#5eead4;font-weight:700;text-decoration:none}
+.card a:hover{text-decoration:underline}
+.feats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:40px}
+.feats span{border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 16px;font-size:13.5px;color:#cfe3ee;background:rgba(255,255,255,.04)}
+footer{text-align:center;color:#7d93a8;font-size:13.5px;margin-top:52px;line-height:1.9}
+footer a{color:#5eead4;text-decoration:none}
+[lang-sec]{display:none}[lang-sec].show{display:block}
+</style></head><body>
+<div class="bg"></div><div class="orb a"></div><div class="orb b"></div>
+<div class="wrap">
+<div class="top"><div class="logo">Destin<span>Go</span> Tools</div>
+<div class="lang"><button id="btn-zh" class="on" onclick="setLang('zh')">中文</button><button id="btn-en" onclick="setLang('en')">English</button></div></div>
+
+<div lang-sec="zh" class="show">
+<div class="hero"><div class="badge">免费 · 开源 MIT · 无需注册</div>
+<h1>工程计算，<em>打开浏览器就能用</em></h1>
+<p class="sub">流体力学、热力学、传热学常用公式与全领域单位转换。每个工具都标注公式与适用范围，纯前端计算，数据不离开你的浏览器。</p>
+<div class="cta"><a class="pri" href="formulas.html">▶ 开始计算</a><a class="sec" href="https://github.com/destinYU006/destin-go-tools">GitHub 开源仓库</a></div></div>
+<div class="cards">
+<div class="card"><div class="ic">🧮</div><h3>工程公式计算</h3><p>39 个计算器：雷诺数、管流压降、泵相似律、空化/NPSH、血液黏度、惯性压降 L·dQ/dt、湿空气、导热/对流/辐射、LMTD、电机转矩-电流……</p><a href="formulas.html">打开工具 →</a></div>
+<div class="card"><div class="ic">🔁</div><h3>全领域单位转换</h3><p>34 个物理量、300+ 单位：mmHg、Fr 导管号、转速、黏度、辐射剂量、数据、油耗……可按物理量、单位名、拼音搜索。</p><a href="units.html">打开工具 →</a></div>
+<div class="card"><div class="ic">🫀</div><h3>CFD 与验证工具箱</h3><p>y⁺ 第一层网格、不确定度与可信度、排序审计、V&amp;V 40 自评、样本量选择——源自真实心血管仿真与台架验证工作。</p><a href="index.html">打开工具 →</a></div>
+</div>
+<div class="feats"><span>⚡ 零安装</span><span>🔒 数据不上传</span><span>📐 公式透明</span><span>🌏 中英双语</span><span>🆓 MIT 开源</span></div>
+</div>
+
+<div lang-sec="en">
+<div class="hero"><div class="badge">Free · Open source (MIT) · No sign-up</div>
+<h1>Engineering calculators, <em>right in your browser</em></h1>
+<p class="sub">Fluid mechanics, thermodynamics and heat-transfer formulas plus an all-fields unit converter. Every tool shows its formula and validity range; all computation is client-side.</p>
+<div class="cta"><a class="pri" href="formulas.html">▶ Start calculating</a><a class="sec" href="https://github.com/destinYU006/destin-go-tools">GitHub repository</a></div></div>
+<div class="cards">
+<div class="card"><div class="ic">🧮</div><h3>Formula Calculators</h3><p>39 calculators: Reynolds number, pipe pressure drop, pump affinity laws, cavitation/NPSH, blood viscosity, unsteady inertia L·dQ/dt, humid air, conduction/convection/radiation, LMTD, motor torque–current…</p><a href="formulas.html">Open tool →</a></div>
+<div class="card"><div class="ic">🔁</div><h3>Unit Converter</h3><p>34 quantities, 300+ units: mmHg, catheter French size, rotational speed, viscosity, radiation dose, data, fuel economy… Search by quantity, unit, or pinyin.</p><a href="units.html">Open tool →</a></div>
+<div class="card"><div class="ic">🫀</div><h3>CFD &amp; Verification Toolbox</h3><p>y⁺ first-cell height, uncertainty &amp; credibility, ranking audit, V&amp;V 40 self-assessment, sample-size selection — from real cardiovascular simulation work.</p><a href="index.html">Open tool →</a></div>
+</div>
+<div class="feats"><span>⚡ Zero install</span><span>🔒 Private by design</span><span>📐 Transparent formulas</span><span>🌏 Bilingual</span><span>🆓 MIT licensed</span></div>
+</div>
+
+<footer>
+<a href="https://tools.destin-go.com">tools.destin-go.com</a> · <a href="https://github.com/destinYU006/destin-go-tools">github.com/destinYU006/destin-go-tools</a><br>
+Made by <a href="https://destin-go.com">Destin Go</a> · Computational cardiovascular engineering · MIT License
+</footer>
+</div>
+<script>
+function setLang(l){
+ document.querySelectorAll('[lang-sec]').forEach(s=>s.classList.toggle('show',s.getAttribute('lang-sec')===l));
+ document.getElementById('btn-zh').classList.toggle('on',l==='zh');
+ document.getElementById('btn-en').classList.toggle('on',l==='en');
+ document.documentElement.lang=l==='zh'?'zh-CN':'en';
+ try{localStorage.setItem('dg-lang',l)}catch(e){}
+}
+try{var s=localStorage.getItem('dg-lang');if(s)setLang(s)}catch(e){}
+</script></body></html>
