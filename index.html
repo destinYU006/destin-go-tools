@@ -72,6 +72,32 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .factor{display:grid;grid-template-columns:1fr 150px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .factor select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:14px}
 .factor .hint{display:block;color:var(--muted);font-size:12.5px}
+
+/* ===== 2026-12-30 redesign: hero + directory ===== */
+.hero{position:relative;border-radius:24px;padding:64px 28px 44px;margin-top:18px;color:#eef4fa;overflow:hidden;background:linear-gradient(125deg,#0a1622,#0d2b33,#123a4a,#0a1622);background-size:300% 300%;animation:heroflow 16s ease infinite}
+@keyframes heroflow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:floaty 11s ease-in-out infinite}
+.hero:before{width:340px;height:340px;background:#0e7c86;top:-140px;left:-70px}
+.hero:after{width:280px;height:280px;background:#2563eb;bottom:-130px;right:-50px;animation-delay:-5s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(30px)}}
+.hero>*{position:relative;z-index:1}
+.hero .badge{background:rgba(45,212,191,.15);color:#5eead4;border:1px solid rgba(45,212,191,.4)}
+.hero h1{color:#fff}.hero h1 em{background:linear-gradient(90deg,#2dd4bf,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{color:#b7cbdc}
+.dir{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:22px 0 6px;text-align:left}
+.dir a{display:block;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:22px;text-decoration:none;color:#eef4fa;transition:.3s;backdrop-filter:blur(6px)}
+.dir a:hover{transform:translateY(-5px);border-color:rgba(45,212,191,.6);box-shadow:0 16px 36px rgba(0,0,0,.35)}
+.dir .ic{font-size:30px}.dir h3{font-size:19px;margin:10px 0 6px;color:#fff}
+.dir p{color:#a9bfd1;font-size:14px;line-height:1.65}
+.dir .go{color:#5eead4;font-weight:700;font-size:14px;margin-top:12px;display:inline-block}
+.steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;color:#cfe3ee;font-size:13.5px}
+.steps span{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 15px;background:rgba(255,255,255,.05)}
+.toc a{transition:.25s}.toc a:hover{transform:translateY(-2px)}
+section{scroll-margin-top:20px}
+.tool{transition:.3s}.tool:hover{box-shadow:0 14px 34px rgba(11,59,66,.10)}
+.sec-head{text-align:center;padding:34px 0 2px}
+.sec-head h2{font-size:26px;letter-spacing:-.02em}
+.sec-head p{color:var(--muted);margin-top:6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -82,22 +108,28 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 </header>
 
 <div class="hero">
-  <div class="badge">Free · runs entirely in your browser</div>
-  <h1>Small calculators for <em>simulation &amp; verification</em> work</h1>
-  <p class="sub">Method-level utilities we reach for in cardiovascular CFD and bench verification: near-wall mesh sizing, unit conversion, an uncertainty &amp; credibility toolbox drawn from our own manuscripts, and sample-size selection. Every formula is shown; nothing you type leaves your browser.</p>
+  <div class="badge">免费 · 开源 MIT · 打开浏览器就能用</div>
+  <h1>工程计算工具包<br><em>小白一眼也能懂</em></h1>
+  <p class="sub">流体力学 · 热力学 · 传热学公式，全领域单位转换，CFD 与验证工具箱。选工具 → 填数字 → 出结果。纯前端计算，数据不离开你的浏览器。</p>
+  <div class="dir">
+    <a href="formulas.html"><div class="ic">🧮</div><h3>工程公式计算</h3><p>39 个计算器：雷诺数、管流压降、泵相似律、空化、血液黏度、辐射、LMTD、电机转矩…按类别点选。</p><span class="go">开始计算 →</span></a>
+    <a href="units.html"><div class="ic">🔁</div><h3>全领域单位转换</h3><p>34 类物理量、300+ 单位：mmHg、Fr 导管号、转速、黏度各挡位…可搜物理量、单位名、拼音。</p><span class="go">开始换算 →</span></a>
+    <a href="#yplus"><div class="ic">🫀</div><h3>CFD 与验证工具箱</h3><p>y⁺ 网格、不确定度、排序审计、V&amp;V 40 自评、样本量——就在本页下方，滚动即用。</p><span class="go">往下滚动 ↓</span></a>
+  </div>
+  <div class="steps"><span>① 选工具</span><span>② 填数字（有默认值）</span><span>③ 看结果 + 公式说明</span><span>🔒 数据不上传</span><span>💻 <a href="https://github.com/destinYU006/destin-go-tools" style="color:#5eead4">GitHub 开源</a></span></div>
   <div class="toc">
-    <a href="#yplus">y⁺ / first-cell height</a>
-    <a href="#units">Unit converter</a>
-    <a href="units.html">全领域单位转换</a>
-    <a href="formulas.html">工程公式计算（流体/热力/传热）</a>
-    <a href="#uncertainty">Uncertainty toolbox</a>
-    <a href="#decomp">Decomposition</a>
-    <a href="#ranking">Ranking audit</a>
-    <a href="#vv40">V&amp;V 40 self-check</a>
-    <a href="#norm">Normalization demo</a>
-    <a href="#sample">Sample size</a>
+    <a href="#yplus">y⁺ 网格</a>
+    <a href="#units">单位转换（简版）</a>
+    <a href="#uncertainty">不确定度</a>
+    <a href="#decomp">不确定度分解</a>
+    <a href="#ranking">排序审计</a>
+    <a href="#vv40">V&amp;V 40 自评</a>
+    <a href="#norm">归一化演示</a>
+    <a href="#sample">样本量</a>
   </div>
 </div>
+
+<div class="sec-head"><h2>CFD 与验证工具箱</h2><p>以下 8 个工具直接在本页使用 · 公式与适用范围都写在每个工具里</p></div>
 
 <!-- 1. y+ -->
 <section id="yplus">
