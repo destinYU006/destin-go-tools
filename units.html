@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全领域单位转换 · Destin Go Tools</title>
+<style>
+:root{--bg:#0f1419;--card:#1a222c;--text:#e8eef4;--muted:#93a4b5;--accent:#4da3ff;--border:#2a3644}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:920px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:8px 0 4px}.sub{color:var(--muted);margin:0 0 20px;font-size:14px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--border);background:#121a23;color:var(--text);font-size:16px}
+button{padding:11px 16px;border-radius:9px;border:1px solid var(--border);background:#223041;color:var(--text);cursor:pointer;font-size:15px}
+button:hover{border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+td,th{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+td.v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+tr.hl td{color:var(--accent)}
+.note{color:var(--muted);font-size:13px;line-height:1.7;margin-top:14px}
+.search{margin-bottom:12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.btns button{padding:8px 14px;border-radius:999px;font-size:14px;background:#121a23}
+.btns button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.hint{color:var(--muted);text-align:center;padding:28px 0;font-size:15px}
+</style></head><body><div class="wrap">
+<h1>全领域单位转换</h1>
+<p class="sub">覆盖力学、流体、热学、电学、磁学、光学、辐射、医学/临床、航海航空、天文、数据、烹饪等领域的常用与专业单位。选类别、输入数值，下方一次列出该类别全部单位的换算结果。纯前端计算，数据不离开浏览器。</p>
+<div class="card">
+<div class="search"><label>搜索单位（中英文均可，如 mmHg、转速、Fr、光年）</label><input id="q" placeholder="搜物理量或单位，如 粘度、压强、质量流量、mmHg、Fr、光年…"></div>
+<div class="btns" id="btns"></div>
+<div class="row">
+<div><label>类别</label><select id="cat"></select></div>
+<div><label>数值</label><input id="val" type="number" step="any" value="1"></div>
+<div><label>起始单位</label><select id="from"></select></div>
+</div>
+<table><thead><tr><th>单位</th><th style="text-align:right">换算结果</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+<p class="note">说明：换算系数采用国际定义值（如 1 inch = 25.4 mm、1 lb = 0.45359237 kg、1 mmHg = 133.322387415 Pa、1 cal = 4.184 J）。温度、燃油经济性等非线性量按公式换算。医学浓度等涉及物质摩尔质量的换算不在通用表内。结果保留 8 位有效数字。</p>
+</div></div>
+<script>
+const U={
+"长度 Length":[["pm 皮米",1e-12],["Å 埃",1e-10],["nm 纳米",1e-9],["µm 微米",1e-6],["mm 毫米",1e-3],["cm 厘米",1e-2],["dm 分米",0.1],["m 米",1],["km 千米",1e3],["mil 密耳",2.54e-5],["inch 英寸",0.0254],["ft 英尺",0.3048],["yd 码",0.9144],["mile 英里",1609.344],["nmi 海里",1852],["Fr 法式导管号",1e-3/3],["里",500],["丈",10/3],["尺",1/3],["寸",1/30],["AU 天文单位",1.495978707e11],["ly 光年",9.4607304725808e15],["pc 秒差距",3.08567758149137e16]],
+"面积 Area":[["mm²",1e-6],["cm²",1e-4],["m² 平方米",1],["ha 公顷",1e4],["km²",1e6],["in² 平方英寸",6.4516e-4],["ft² 平方英尺",0.09290304],["yd² 平方码",0.83612736],["acre 英亩",4046.8564224],["亩",2000/3],["分",200/3],["坪",3.305785]],
+"体积 Volume":[["µL 微升",1e-9],["mL 毫升/cc",1e-6],["cL 厘升",1e-5],["dL 分升",1e-4],["L 升",1e-3],["m³ 立方米",1],["in³ 立方英寸",1.6387064e-5],["ft³ 立方英尺",0.028316846592],["gal 美制加仑",3.785411784e-3],["gal 英制加仑",4.54609e-3],["fl oz 美制液盎司",2.95735295625e-5],["cup 杯",2.365882365e-4],["tbsp 汤匙",1.478676478125e-5],["tsp 茶匙",4.92892159375e-6],["barrel 石油桶",0.158987294928]],
+"质量 Mass":[["µg 微克",1e-9],["mg 毫克",1e-6],["g 克",1e-3],["kg 千克",1],["t 吨",1e3],["oz 盎司",0.028349523125],["lb 磅",0.45359237],["st 英石",6.35029318],["斤",0.5],["两",0.05],["钱",0.005],["ct 克拉",2e-4],["gr 格令",6.479891e-5],["u 原子质量单位",1.66053906660e-27]],
+"时间 Time":[["ns 纳秒",1e-9],["µs 微秒",1e-6],["ms 毫秒",1e-3],["s 秒",1],["min 分钟",60],["h 小时",3600],["day 天",86400],["week 周",604800],["year 年(365.25d)",31557600]],
+"温度 Temperature":"temp",
+"压力 Pressure":[["Pa 帕",1],["hPa/mbar 百帕/毫巴",100],["kPa 千帕",1e3],["MPa 兆帕",1e6],["bar 巴",1e5],["atm 标准大气压",101325],["mmHg/Torr 毫米汞柱",133.322387415],["cmH₂O 厘米水柱",98.0665],["mmH₂O 毫米水柱",9.80665],["inHg 英寸汞柱",3386.389],["inH₂O 英寸水柱",249.0889],["psi 磅/平方英寸",6894.757293168],["kgf/cm²",98066.5],["dyn/cm²",0.1]],
+"流量 Flow":[["µL/min",1e-9/60],["mL/min",1e-6/60],["mL/s",1e-6],["L/min 升/分",1e-3/60],["L/s",1e-3],["L/h",1e-3/3600],["m³/h",1/3600],["m³/s",1],["gal/min 美制加仑/分",3.785411784e-3/60],["ft³/min",0.028316846592/60],["ft³/s",0.028316846592]],
+"质量流量 Mass flow":[["µg/s",1e-9],["mg/s",1e-6],["g/s",1e-3],["g/min",1e-3/60],["kg/s",1],["kg/min",1/60],["kg/h",1/3600],["t/h",1000/3600],["lb/s",0.45359237],["lb/min",0.45359237/60],["lb/h",0.45359237/3600]],
+"速度 Velocity":[["µm/s",1e-6],["mm/s",1e-3],["cm/s",1e-2],["m/s 米/秒",1],["km/h 千米/时",1/3.6],["ft/s 英尺/秒",0.3048],["mph 英里/时",0.44704],["knot 节",1852/3600],["Mach 马赫(海平面)",340.29],["c 光速",299792458]],
+"加速度 Acceleration":[["mm/s²",1e-3],["m/s²",1],["g 重力加速度",9.80665],["ft/s²",0.3048],["Gal 伽",0.01]],
+"力 Force":[["µN",1e-6],["mN",1e-3],["N 牛顿",1],["kN",1e3],["dyn 达因",1e-5],["kgf 千克力",9.80665],["lbf 磅力",4.4482216152605],["ozf 盎司力",0.2780138509537812]],
+"扭矩 Torque":[["µN·m",1e-6],["mN·m",1e-3],["N·m 牛米",1],["N·cm",0.01],["dyn·cm",1e-7],["lbf·in 磅英寸",0.1129848290276167],["lbf·ft 磅英尺",1.3558179483314004],["kgf·cm",0.0980665],["kgf·m",9.80665]],
+"能量 Energy":[["µJ",1e-6],["mJ",1e-3],["J 焦耳",1],["kJ",1e3],["MJ",1e6],["cal 卡",4.184],["kcal 千卡/大卡",4184],["Wh 瓦时",3600],["kWh 度",3.6e6],["eV 电子伏特",1.602176634e-19],["BTU 英热单位",1055.05585262],["erg 尔格",1e-7],["ft·lbf",1.3558179483314004]],
+"功率 Power":[["µW",1e-6],["mW",1e-3],["W 瓦",1],["kW 千瓦",1e3],["MW 兆瓦",1e6],["hp 马力(英制)",745.6998715822702],["PS 公制马力",735.49875],["cal/s",4.184],["BTU/h",0.2930710701722222]],
+"密度 Density":[["kg/m³",1],["g/cm³",1000],["g/mL",1000],["kg/L",1000],["lb/ft³",16.01846337396014],["lb/gal 美制",119.82642731689665],["SG 比重(水=1)",1000]],
+"动力黏度 Dynamic viscosity":[["Pa·s 帕斯卡·秒 / kg/(m·s)",1],["mPa·s",1e-3],["µPa·s",1e-6],["P 泊",0.1],["cP 厘泊",1e-3],["dyn·s/cm²",0.1],["kgf·s/m² 千克力·秒/平方米",9.80665],["lbf·s/ft² 磅力·秒/平方英尺",47.88025898],["lbf·h/ft² 磅力·小时/平方英尺",172369.0],["lbf·s/in² 磅力·秒/平方英寸",6894.757293168],["lbf·h/in² 磅力·小时/平方英寸",24821126.0]],
+"运动黏度 Kinematic viscosity":[["mm²/s (cSt 厘斯)",1e-6],["cm²/s (St 斯)",1e-4],["m²/s",1],["ft²/s",0.09290304]],
+"转速 Rotational speed":[["rpm 转/分",2*Math.PI/60],["k rpm 千转/分",2*Math.PI*1000/60],["rps 转/秒",2*Math.PI],["Hz 赫兹",2*Math.PI],["rad/s 弧度/秒",1],["rad/min",1/60],["deg/s 度/秒",Math.PI/180]],
+"频率 Frequency":[["mHz",1e-3],["Hz 赫兹",1],["kHz",1e3],["MHz",1e6],["GHz",1e9],["bpm 次/分(心率)",1/60],["rpm 转/分",1/60]],
+"角度 Angle":[["deg 度",Math.PI/180],["rad 弧度",1],["grad 梯度",Math.PI/200],["arcmin 角分",Math.PI/10800],["arcsec 角秒",Math.PI/648000],["rev 圈",2*Math.PI]],
+"电流 Current":[["µA 微安",1e-6],["mA 毫安",1e-3],["A 安培",1],["kA 千安",1e3]],
+"电压 Voltage":[["µV 微伏",1e-6],["mV 毫伏",1e-3],["V 伏特",1],["kV 千伏",1e3],["MV",1e6]],
+"电阻 Resistance":[["mΩ 毫欧",1e-3],["Ω 欧姆",1],["kΩ 千欧",1e3],["MΩ 兆欧",1e6]],
+"电容 Capacitance":[["pF 皮法",1e-12],["nF 纳法",1e-9],["µF 微法",1e-6],["mF 毫法",1e-3],["F 法拉",1]],
+"电感 Inductance":[["µH 微亨",1e-6],["mH 毫亨",1e-3],["H 亨利",1]],
+"电荷 Charge":[["µC 微库",1e-6],["mC 毫库",1e-3],["C 库仑",1],["Ah 安时",3600],["mAh 毫安时",3.6]],
+"磁通密度 Magnetic flux density":[["nT 纳特",1e-9],["µT 微特",1e-6],["mT 毫特",1e-3],["T 特斯拉",1],["G 高斯",1e-4]],
+"照度 Illuminance":[["lx 勒克斯",1],["fc 英尺烛光",10.763910416709722],["phot 辐透",1e4]],
+"辐射剂量 Dose":[["µGy 微戈瑞",1e-6],["mGy 毫戈瑞",1e-3],["Gy 戈瑞",1],["rad 拉德",0.01],["µSv 微希沃特",1e-6],["mSv 毫希沃特",1e-3],["Sv 希沃特",1],["rem 雷姆",0.01]],
+"放射性活度 Activity":[["Bq 贝克勒尔",1],["kBq",1e3],["MBq",1e6],["Ci 居里",3.7e10],["mCi 毫居里",3.7e7]],
+"浓度 Concentration":[["µg/L",1e-9],["mg/L",1e-6],["g/L",1e-3],["mg/dL",1e-5],["g/dL",0.01],["ppm (mg/kg≈mg/L)",1e-6],["% (g/100mL)",0.01]],
+"数据 Data":[["bit 比特",1],["byte 字节",8],["KB",8e3],["MB",8e6],["GB",8e9],["TB",8e12],["KiB",8192],["MiB",8388608],["GiB",8589934592]],
+"燃油经济性 Fuel economy":"fuel"
+};
+const catSel=document.getElementById('cat'),fromSel=document.getElementById('from'),valIn=document.getElementById('val'),tb=document.getElementById('tb'),q=document.getElementById('q');
+let none=document.createElement('option');none.value='';none.textContent='（未选择）';catSel.appendChild(none);
+Object.keys(U).forEach(k=>{let o=document.createElement('option');o.value=k;o.textContent=k;catSel.appendChild(o)});
+const btns=document.getElementById('btns');
+Object.keys(U).forEach(k=>{let b=document.createElement('button');b.textContent=k.split(' ')[0];b.title=k;b.dataset.k=k;
+b.onclick=()=>{catSel.value=(catSel.value===k?'':k);refresh()};btns.appendChild(b)});
+function syncBtns(){btns.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===catSel.value))}
+function fmt(x){if(!isFinite(x))return'—';if(x===0)return'0';let a=Math.abs(x);if(a>=1e12||a<1e-6)return x.toExponential(6);return String(parseFloat(x.toPrecision(8)))}
+function unitsOf(){if(!catSel.value)return[];let c=U[catSel.value];if(c==='temp')return[['°C 摄氏',null],['°F 华氏',null],['K 开尔文',null]];if(c==='fuel')return[['L/100km 百公里油耗',null],['km/L',null],['mpg 美制英里/加仑',null],['mpg 英制',null]];return c}
+function refresh(){syncBtns();fromSel.innerHTML='';if(!catSel.value){tb.innerHTML='<tr><td colspan="3" class="hint">点击上方任意物理量按钮开始换算</td></tr>';return}unitsOf().forEach((u,i)=>{let o=document.createElement('option');o.value=i;o.textContent=u[0];fromSel.appendChild(o)});calc()}
+function calc(){if(!catSel.value)return;let v=parseFloat(valIn.value),fi=+fromSel.value,us=unitsOf(),c=U[catSel.value];tb.innerHTML='';
+if(!isFinite(v))return;
+let base;
+if(c==='temp'){base=fi===0?v:(fi===1?(v-32)*5/9:v-273.15)}
+else if(c==='fuel'){let l100=fi===0?v:(fi===1?100/v:(fi===2?235.214583/v:282.480936/v));base=l100}
+else base=v*us[fi][1];
+us.forEach((u,i)=>{let out;
+if(c==='temp')out=i===0?base:(i===1?base*9/5+32:base+273.15);
+else if(c==='fuel')out=i===0?base:(i===1?100/base:(i===2?235.214583/base:282.480936/base));
+else out=base/u[1];
+let tr=document.createElement('tr');if(i===fi)tr.className='hl';
+tr.innerHTML='<td>'+u[0]+'</td><td class="v">'+fmt(out)+'</td><td><button data-v="'+out+'">复制</button></td>';
+tb.appendChild(tr)});
+tb.querySelectorAll('button').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.v);b.textContent='已复制';setTimeout(()=>b.textContent='复制',1200)})}
+catSel.onchange=refresh;fromSel.onchange=calc;valIn.oninput=calc;
+const ALIAS={'粘度':'黏度','粘':'黏','压强':'压力','容积':'体积','功':'能量','热量':'能量','转速':'转速','流量':'流量','重量':'质量','比重':'密度','导管':'长度','心率':'频率','采样':'频率','油耗':'燃油','硬盘':'数据','内存':'数据','辐射':'辐射','磁':'磁通','光':'照度','电':'电流','电阻':'电阻','电压':'电压','电容':'电容','电感':'电感','角度':'角度','温度':'温度','长度':'长度','面积':'面积','体积':'体积','质量':'质量','时间':'时间','速度':'速度','加速度':'加速度','密度':'密度','力':'力','扭矩':'扭矩','功率':'功率','频率':'频率','浓度':'浓度','压':'压力','流':'流量','粘度':'黏度','niandu':'黏度','yali':'压力','liuliang':'流量','zhuansu':'转速','wendu':'温度','midu':'密度','gonglv':'功率','dianliu':'电流','dianya':'电压'};
+q.oninput=()=>{let s=q.value.trim().toLowerCase();if(!s)return;for(let a in ALIAS){if(s.includes(a)){s=ALIAS[a];break}}
+for(let k of Object.keys(U)){let us=U[k];let names=k.toLowerCase()+(Array.isArray(us)?us.map(u=>u[0].toLowerCase()).join(' '):'');
+if(names.includes(s)){if(catSel.value!==k){catSel.value=k;refresh()}return}}};
+refresh();
+</script></body></html>
