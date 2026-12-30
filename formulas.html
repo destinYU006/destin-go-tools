@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工程公式计算工具 · 流体力学 / 热力学 / 传热学 · Destin Go Tools</title>
+<style>
+:root{--bg:#0f1419;--card:#1a222c;--text:#e8eef4;--muted:#93a4b5;--accent:#4da3ff;--border:#2a3644}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:960px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:8px 0 4px}.sub{color:var(--muted);margin:0 0 18px;font-size:14px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
+.catbtns,.toolbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button{padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:#121a23;color:var(--text);cursor:pointer;font-size:14px}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.toolbtns button{font-size:13.5px}
+h2{font-size:20px;margin:0 0 6px}.desc{color:var(--muted);font-size:14px;line-height:1.6}
+.formula{background:#121a23;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;margin:12px 0;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+input{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:#121a23;color:var(--text);font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+td{padding:8px 10px;border-bottom:1px solid var(--border)}td.v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.hint{color:var(--muted);text-align:center;padding:26px 0}
+.note{color:var(--muted);font-size:13px;line-height:1.7;margin-top:12px}
+.search{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--border);background:#121a23;color:var(--text);font-size:15px;margin-bottom:14px}
+a{color:var(--accent)}
+</style></head><body><div class="wrap">
+<h1>工程公式计算工具</h1>
+<p class="sub">工程流体力学 · 热力学 · 传热学 · 跨学科常用公式。先选类别，再选工具，输入即算。纯前端计算，数据不离开浏览器。单位换算见 <a href="units.html">全领域单位转换</a>。</p>
+<div class="card">
+<input class="search" id="q" placeholder="搜索工具，如 雷诺、压降、泵、辐射、物性…">
+<div class="catbtns" id="cats"></div>
+<div class="toolbtns" id="tools"></div>
+<div id="panel"><div class="hint">点击上方类别按钮开始（默认不选）</div></div>
+</div>
+<p class="note">说明：公式为工程常用关联式，适用范围见各工具说明；结果为估算量级，正式设计请按规范与实测校核。物性速查为空气/水/血液的常用近似（血液 ρ=1060 kg/m³、μ≈3.5 mPa·s 为高剪切渐近值）。</p>
+</div>
+<script>
+const PI=Math.PI;
+function fmt(x){if(!isFinite(x))return'—';if(x===0)return'0';let a=Math.abs(x);if(a>=1e10||a<1e-5)return x.toExponential(5);return String(parseFloat(x.toPrecision(7)))}
+const T=[
+/* 流体力学 */
+{cat:"流体力学",name:"雷诺数 Re",desc:"判断流态：管流 Re<2300 层流，2300–4000 过渡，>4000 湍流。",f:"Re = ρ·U·L/μ = U·L/ν",in:[["rho","密度 ρ","kg/m³",1060],["mu","动力黏度 μ","Pa·s",0.0035],["U","速度 U","m/s",1],["L","特征长度 L（管径）","m",0.01]],calc:v=>{let Re=v.rho*v.U*v.L/v.mu;return[["雷诺数 Re",Re,"-"],["运动黏度 ν",v.mu/v.rho,"m²/s"],["流态（管流判据）",Re<2300?"层流":(Re<4000?"过渡区":"湍流"),""]]}},
+{cat:"流体力学",name:"管流压降 Darcy–Weisbach",desc:"沿程摩擦压降。湍流摩擦因子用 Haaland 显式式近似 Colebrook；层流 f=64/Re。",f:"Δp = f·(L/D)·ρU²/2；1/√f ≈ −1.8·log10[(ε/D/3.7)^1.11 + 6.9/Re]",in:[["rho","密度 ρ","kg/m³",1060],["mu","黏度 μ","Pa·s",0.0035],["Q","流量 Q","L/min",3.5],["D","管内径 D","mm",10],["L","管长 L","m",1],["eps","粗糙度 ε","µm",10]],calc:v=>{let D=v.D/1e3,Q=v.Q*1e-3/60,A=PI*D*D/4,U=Q/A,Re=v.rho*U*D/v.mu;let f=Re<2300?64/Re:Math.pow(-1.8*Math.log10(Math.pow(v.eps*1e-6/D/3.7,1.11)+6.9/Re),-2);let dp=f*(v.L/D)*v.rho*U*U/2;return[["平均流速 U",U,"m/s"],["雷诺数 Re",Re,"-"],["摩擦因子 f",f,"-"],["沿程压降 Δp",dp,"Pa"],["沿程压降 Δp",dp/133.322,"mmHg"],["水头损失 h_f",dp/(v.rho*9.80665),"m"]]}},
+{cat:"流体力学",name:"局部损失",desc:"弯头/阀门/突扩等局部阻力。常用 K：90°弯头≈0.9、闸阀全开≈0.15、球阀全开≈0.05、突扩≈(1−A1/A2)²。",f:"Δp = K·ρU²/2",in:[["K","局部阻力系数 K","-",0.9],["rho","密度 ρ","kg/m³",1060],["U","速度 U","m/s",1]],calc:v=>[["局部压降 Δp",v.K*v.rho*v.U*v.U/2,"Pa"],["局部压降 Δp",v.K*v.rho*v.U*v.U/2/133.322,"mmHg"]]},
+{cat:"流体力学",name:"伯努利方程",desc:"由截面1求截面2压力（不可压、定常、无损失）。",f:"p1/ρg + U1²/2g + z1 = p2/ρg + U2²/2g + z2",in:[["p1","p1","Pa",10000],["U1","U1","m/s",1],["z1","z1","m",0],["U2","U2","m/s",2],["z2","z2","m",0.1],["rho","密度 ρ","kg/m³",1060]],calc:v=>{let p2=v.p1+v.rho/2*(v.U1*v.U1-v.U2*v.U2)+v.rho*9.80665*(v.z1-v.z2);return[["p2",p2,"Pa"],["p2",p2/133.322,"mmHg"],["总水头 H",v.p1/(v.rho*9.80665)+v.U1*v.U1/(2*9.80665)+v.z1,"m"]]}},
+{cat:"流体力学",name:"泵功率与相似律",desc:"水力功率、轴功率；换转速/叶轮直径时 Q∝n·D³、H∝n²·D²、P∝n³·D⁵。",f:"P_h = ρgQH；P_shaft = P_h/η",in:[["rho","密度 ρ","kg/m³",1060],["Q","流量 Q","L/min",3.5],["H","扬程 H","m",1],["eta","效率 η","0–1",0.3],["n1","原转速 n1","rpm",46000],["n2","新转速 n2","rpm",31000]],calc:v=>{let Q=v.Q*1e-3/60,Ph=v.rho*9.80665*Q*v.H,r=v.n2/v.n1;return[["水力功率 P_h",Ph,"W"],["轴功率 P_shaft",Ph/v.eta,"W"],["新流量 Q2",v.Q*r,"L/min"],["新扬程 H2",v.H*r*r,"m"],["新轴功率 P2",Ph/v.eta*r*r*r,"W"]]}},
+{cat:"流体力学",name:"水锤 Joukowsky",desc:"阀门骤关/流速骤变引起的压力冲击。",f:"Δp = ρ·a·ΔU",in:[["rho","密度 ρ","kg/m³",1000],["a","波速 a","m/s",1200],["dU","流速变化 ΔU","m/s",1]],calc:v=>[["水锤压升 Δp",v.rho*v.a*v.dU,"Pa"],["水锤压升 Δp",v.rho*v.a*v.dU/1e6,"MPa"],["水锤压升 Δp",v.rho*v.a*v.dU/133.322,"mmHg"]]},
+{cat:"流体力学",name:"空化数 / NPSH",desc:"σ 越小越易空化；NPSHa 须大于泵 NPSHr 并留裕量。",f:"σ = (p − p_v)/(ρU²/2)；NPSHa = (p_s − p_v)/ρg",in:[["p","入口压力 p（绝压）","Pa",101325],["pv","蒸气压 p_v","Pa",6270],["rho","密度 ρ","kg/m³",1060],["U","速度 U","m/s",2]],calc:v=>[["空化数 σ",(v.p-v.pv)/(v.rho*v.U*v.U/2),"-"],["NPSHa",(v.p-v.pv)/(v.rho*9.80665),"m"],["压力裕量 p−p_v",(v.p-v.pv)/133.322,"mmHg"]]},
+{cat:"流体力学",name:"平板边界层",desc:"光滑平板零压力梯度：层流 δ≈5x/√Re_x，湍流 δ≈0.37x/Re_x^0.2。",f:"δ_lam = 5x/√Re_x；Cf,lam = 1.328/√Re_L",in:[["rho","密度 ρ","kg/m³",1.2],["mu","黏度 μ","Pa·s",1.8e-5],["U","来流速度 U","m/s",10],["x","位置 x","m",0.5]],calc:v=>{let Re=v.rho*v.U*v.x/v.mu;return[["Re_x",Re,"-"],["层流厚度 δ",5*v.x/Math.sqrt(Re),"m"],["湍流厚度 δ",0.37*v.x/Math.pow(Re,0.2),"m"],["平均摩擦系数 Cf（层流）",1.328/Math.sqrt(Re),"-"]]}},
+{cat:"流体力学",name:"血液黏度 Carreau–Yasuda",desc:"血液非牛顿表观黏度。默认参数为常用文献值（Cho & Kensey 类）：μ∞=3.45、μ0=56 mPa·s，λ=1.902 s，n=0.22，a=1.25。",f:"μ(γ̇) = μ∞ + (μ0−μ∞)·[1+(λγ̇)^a]^((n−1)/a)",in:[["g","剪切率 γ̇","1/s",100],["mu0","μ0","mPa·s",56],["muinf","μ∞","mPa·s",3.45],["lam","λ","s",1.902],["n","n","-",0.22],["a","a","-",1.25]],calc:v=>{let mu=v.muinf+(v.mu0-v.muinf)*Math.pow(1+Math.pow(v.lam*v.g,v.a),(v.n-1)/v.a);return[["表观黏度 μ",mu,"mPa·s"],["表观黏度 μ",mu,"cP"],["剪切应力 τ=μγ̇",mu*1e-3*v.g,"Pa"]]}},
+{cat:"流体力学",name:"孔板 / 文丘里流量计",desc:"由压差反算流量。Cd 孔板≈0.61、文丘里≈0.98。",f:"Q = Cd·A2/√(1−β⁴)·√(2Δp/ρ)，β=d/D",in:[["Cd","流量系数 Cd","-",0.61],["D","管径 D","mm",50],["d","孔径 d","mm",25],["dp","压差 Δp","Pa",1000],["rho","密度 ρ","kg/m³",1000]],calc:v=>{let D=v.D/1e3,d=v.d/1e3,b=d/D,A2=PI*d*d/4,Q=v.Cd*A2/Math.sqrt(1-Math.pow(b,4))*Math.sqrt(2*v.dp/v.rho);return[["流量 Q",Q,"m³/s"],["流量 Q",Q*60000,"L/min"],["β=d/D",b,"-"]]}},
+{cat:"流体力学",name:"斯托克斯沉降",desc:"小球低 Re 沉降/上浮速度（Re_p<1 适用）。",f:"U = g·d²·(ρp−ρf)/(18μ)",in:[["d","粒径 d","µm",10],["rhop","颗粒密度 ρp","kg/m³",1100],["rhof","流体密度 ρf","kg/m³",1060],["mu","黏度 μ","Pa·s",0.0035]],calc:v=>{let d=v.d*1e-6,U=9.80665*d*d*(v.rhop-v.rhof)/(18*v.mu);return[["沉降速度 U",U,"m/s"],["沉降速度 U",U*1000,"mm/s"],["颗粒 Re_p",v.rhof*Math.abs(U)*d/v.mu,"-"]]}},
+{cat:"流体力学",name:"毛细上升 / We / Ca",desc:"毛细高度与表面张力相关无量纲数。",f:"h = 4σcosθ/(ρgd)；We = ρU²L/σ；Ca = μU/σ",in:[["sig","表面张力 σ","N/m",0.072],["theta","接触角 θ","deg",30],["rho","密度 ρ","kg/m³",1000],["d","管径 d","mm",1],["U","速度 U","m/s",0.1],["mu","黏度 μ","Pa·s",0.001],["L","特征长度 L","m",0.001]],calc:v=>[["毛细上升 h",4*v.sig*Math.cos(v.theta*PI/180)/(v.rho*9.80665*v.d/1e3),"m"],["韦伯数 We",v.rho*v.U*v.U*v.L/v.sig,"-"],["毛细数 Ca",v.mu*v.U/v.sig,"-"]]},
+{cat:"流体力学",name:"无量纲数大全",desc:"一页算常用无量纲数。",f:"Re=ρUL/μ，Ma=U/a，Fr=U/√(gL)，We=ρU²L/σ，St=fL/U，Eu=Δp/(ρU²)",in:[["rho","密度 ρ","kg/m³",1060],["mu","黏度 μ","Pa·s",0.0035],["U","速度 U","m/s",1],["L","特征长度 L","m",0.01],["a","音速 a","m/s",1500],["sig","表面张力 σ","N/m",0.05],["f","频率 f","Hz",1.2],["dp","压差 Δp","Pa",1000]],calc:v=>[["Re 雷诺",v.rho*v.U*v.L/v.mu,"-"],["Ma 马赫",v.U/v.a,"-"],["Fr 弗劳德",v.U/Math.sqrt(9.80665*v.L),"-"],["We 韦伯",v.rho*v.U*v.U*v.L/v.sig,"-"],["St 斯特劳哈尔",v.f*v.L/v.U,"-"],["Eu 欧拉",v.dp/(v.rho*v.U*v.U),"-"]]},
+{cat:"流体力学",name:"非定常惯性压降 L·dQ/dt",desc:"长导管流体惯性项：Δp = (ρL/A)·dQ/dt。导管泵 LVP 动态修正的核心项。",f:"Δp_inertia = ρ·L/A · dQ/dt",in:[["rho","密度 ρ","kg/m³",1060],["L","导管长度 L","m",0.5],["D","导管内径 D","mm",6],["dQdt","流量变化率 dQ/dt","L/min/s",10]],calc:v=>{let A=PI*Math.pow(v.D/1e3,2)/4,dp=v.rho*v.L/A*(v.dQdt*1e-3/60);return[["惯性压降 Δp",dp,"Pa"],["惯性压降 Δp",dp/133.322,"mmHg"],["流体惯量 ρL/A",v.rho*v.L/A,"kg/m⁴"]]}},
+{cat:"流体力学",name:"堰流（矩形/三角）",desc:"薄壁堰流量：矩形 Q≈1.84·b·H^1.5，90°三角 Q≈1.38·H^2.5（SI）。",f:"Q_rect = 1.84 b H^1.5；Q_tri = 1.38 H^2.5",in:[["b","堰宽 b","m",0.5],["H","堰上水头 H","m",0.1]],calc:v=>[["矩形堰流量",1.84*v.b*Math.pow(v.H,1.5),"m³/s"],["90°三角堰流量",1.38*Math.pow(v.H,2.5),"m³/s"]]},
+/* 热力学 */
+{cat:"热力学",name:"理想气体状态",desc:"pV=nRT，密度 ρ=pM/(RT)。空气 R=287 J/(kg·K)。",f:"p = ρRT；n = pV/(R_u T)",in:[["p","压力 p（绝压）","Pa",101325],["T","温度 T","K",300],["R","气体常数 R","J/(kg·K)",287],["V","体积 V","m³",0.01]],calc:v=>[["密度 ρ",v.p/(v.R*v.T),"kg/m³"],["比容 v",v.R*v.T/v.p,"m³/kg"],["物质的量 n",v.p*v.V/(8.314462618*v.T),"mol"],["质量 m",v.p*v.V/(v.R*v.T),"kg"]]},
+{cat:"热力学",name:"等熵关系",desc:"可逆绝热过程初终态关系。",f:"T2/T1=(p2/p1)^((γ−1)/γ)；ρ2/ρ1=(p2/p1)^(1/γ)",in:[["g","比热比 γ","-",1.4],["p1","p1","kPa",100],["T1","T1","K",300],["p2","p2","kPa",500]],calc:v=>{let r=v.p2/v.p1;return[["T2",v.T1*Math.pow(r,(v.g-1)/v.g),"K"],["ρ2/ρ1",Math.pow(r,1/v.g),"-"],["压缩功（等熵，单位质量）",v.g/(v.g-1)*287*v.T1*(Math.pow(r,(v.g-1)/v.g)-1)/1000,"kJ/kg（空气）"]]}},
+{cat:"热力学",name:"马赫数与滞止参数",desc:"音速、滞止温度/压力。",f:"a=√(γRT)；T0/T=1+(γ−1)/2·Ma²",in:[["g","γ","-",1.4],["R","R","J/(kg·K)",287],["T","静温 T","K",300],["p","静压 p","Pa",101325],["U","速度 U","m/s",100]],calc:v=>{let a=Math.sqrt(v.g*v.R*v.T),Ma=v.U/a,T0=v.T*(1+(v.g-1)/2*Ma*Ma),p0=v.p*Math.pow(T0/v.T,v.g/(v.g-1));return[["音速 a",a,"m/s"],["马赫数 Ma",Ma,"-"],["滞止温度 T0",T0,"K"],["滞止压力 p0",p0,"Pa"]]}},
+{cat:"热力学",name:"卡诺效率 / COP",desc:"热机最高效率与制冷/热泵 COP 上限。",f:"η=1−TL/TH；COP_R=TL/(TH−TL)；COP_HP=TH/(TH−TL)",in:[["TH","高温热源 TH","K",600],["TL","低温热源 TL","K",300]],calc:v=>[["卡诺效率 η",1-v.TL/v.TH,"-"],["制冷 COP 上限",v.TL/(v.TH-v.TL),"-"],["热泵 COP 上限",v.TH/(v.TH-v.TL),"-"]]},
+{cat:"热力学",name:"湿空气焓湿",desc:"由干球温度、相对湿度算露点、含湿量、焓（Magnus 公式）。",f:"p_ws=610.94·exp(17.625T/(T+243.04)) Pa（T in °C）",in:[["T","干球温度","°C",25],["RH","相对湿度","%",60],["p","大气压","Pa",101325]],calc:v=>{let pws=610.94*Math.exp(17.625*v.T/(v.T+243.04)),pw=v.RH/100*pws;let w=0.621945*pw/(v.p-pw);let dew=243.04*Math.log(pw/610.94)/(17.625-Math.log(pw/610.94));let h=1.006*v.T+w*(2501+1.86*v.T);return[["饱和水蒸气压",pws,"Pa"],["水蒸气分压",pw,"Pa"],["含湿量 w",w*1000,"g/kg 干空气"],["露点温度",dew,"°C"],["焓 h",h,"kJ/kg 干空气"]]}},
+{cat:"热力学",name:"水饱和压力/温度",desc:"Antoine 方程（水，1–100 °C）：log10(p/mmHg)=8.07131−1730.63/(233.426+T)。",f:"Antoine equation for water",in:[["T","温度","°C",37]],calc:v=>{let pmm=Math.pow(10,8.07131-1730.63/(233.426+v.T));return[["饱和压力",pmm,"mmHg"],["饱和压力",pmm*133.322,"Pa"],["饱和压力",pmm*133.322/1000,"kPa"]]}},
+{cat:"热力学",name:"多变过程",desc:"pV^n=常数，单位质量功与热量（空气 cp=1.005、cv=0.718 kJ/(kg·K)）。",f:"w=(p1v1−p2v2)/(n−1)；Δu=cv(T2−T1)；q=Δu+w",in:[["n","多变指数 n","-",1.3],["p1","p1","kPa",100],["T1","T1","K",300],["p2","p2","kPa",500]],calc:v=>{let R=0.287,v1=R*v.T1/v.p1,T2=v.T1*Math.pow(v.p2/v.p1,(v.n-1)/v.n),v2=R*T2/v.p2;let w=(v.p1*v1-v.p2*v2)/(v.n-1),du=0.718*(T2-v.T1);return[["T2",T2,"K"],["比容 v1",v1,"m³/kg"],["比容 v2",v2,"m³/kg"],["膨胀功 w（对外）",w,"kJ/kg"],["内能变化 Δu",du,"kJ/kg"],["热量 q（吸热为正）",du+w,"kJ/kg"]]}},
+{cat:"热力学",name:"熵变（理想气体）",desc:"单位质量熵变（空气 cp=1.005 kJ/(kg·K)，R=0.287）。",f:"Δs = cp·ln(T2/T1) − R·ln(p2/p1)",in:[["T1","T1","K",300],["p1","p1","kPa",100],["T2","T2","K",400],["p2","p2","kPa",200]],calc:v=>[["熵变 Δs",1.005*Math.log(v.T2/v.T1)-0.287*Math.log(v.p2/v.p1),"kJ/(kg·K)"]]},
+{cat:"热力学",name:"可用能（㶲）简算",desc:"热源热量 Q 在环境 T0 下的最大有用功。",f:"Ex = Q·(1 − T0/T)",in:[["Q","热量 Q","kJ",1000],["T","热源温度 T","K",600],["T0","环境温度 T0","K",300]],calc:v=>[["㶲 Ex",v.Q*(1-v.T0/v.T),"kJ"],["㶲效率上限",1-v.T0/v.T,"-"]]},
+/* 传热学 */
+{cat:"传热学",name:"导热（平壁/多层）",desc:"傅里叶导热与串联热阻。",f:"Q = kAΔT/δ；R_th = Σ δi/(kiA)",in:[["k","导热系数 k","W/(m·K)",0.5],["A","面积 A","m²",0.01],["dT","温差 ΔT","K",10],["d","厚度 δ","mm",5]],calc:v=>{let R=(v.d/1e3)/(v.k*v.A);return[["热流 Q",v.dT/R,"W"],["热阻 R_th",R,"K/W"],["热流密度 q",v.dT/R/v.A,"W/m²"]]}},
+{cat:"传热学",name:"管内对流 Dittus–Boelter / Gnielinski",desc:"管内湍流换热：Dittus–Boelter（Re>10000）与 Gnielinski（Re>3000）对照。",f:"Nu=0.023Re^0.8Pr^n；Gnielinski: Nu=(f/8)(Re−1000)Pr/(1+12.7(f/8)^0.5(Pr^⅔−1))",in:[["rho","密度 ρ","kg/m³",1000],["mu","黏度 μ","Pa·s",0.001],["cp","比热 cp","J/(kg·K)",4180],["k","导热系数 k","W/(m·K)",0.6],["U","流速 U","m/s",1],["D","管径 D","mm",10]],calc:v=>{let D=v.D/1e3,Re=v.rho*v.U*D/v.mu,Pr=v.mu*v.cp/v.k;let Nu1=0.023*Math.pow(Re,0.8)*Math.pow(Pr,0.4);let f=Math.pow(0.790*Math.log(Re)-1.64,-2);let Nu2=(f/8)*(Re-1000)*Pr/(1+12.7*Math.sqrt(f/8)*(Math.pow(Pr,2/3)-1));return[["Re",Re,"-"],["Pr",Pr,"-"],["Nu (Dittus–Boelter)",Nu1,"-"],["h (D–B)",Nu1*v.k/D,"W/(m²·K)"],["Nu (Gnielinski)",Nu2,"-"],["h (Gnielinski)",Nu2*v.k/D,"W/(m²·K)"]]}},
+{cat:"传热学",name:"辐射换热",desc:"灰体表面间辐射（小表面对大环境近似）。",f:"Q = εσA(T1⁴−T2⁴)，σ=5.670374419e-8",in:[["eps","发射率 ε","-",0.9],["A","面积 A","m²",0.01],["T1","表面温度 T1","K",350],["T2","环境温度 T2","K",300]],calc:v=>{let Q=v.eps*5.670374419e-8*v.A*(Math.pow(v.T1,4)-Math.pow(v.T2,4));return[["辐射热流 Q",Q,"W"],["黑体辐射力 Eb(T1)",5.670374419e-8*Math.pow(v.T1,4),"W/m²"]]}},
+{cat:"传热学",name:"换热器 LMTD",desc:"对数平均温差与传热量。",f:"ΔT_lm=(ΔT1−ΔT2)/ln(ΔT1/ΔT2)；Q=UA·ΔT_lm",in:[["dT1","端差 ΔT1","K",40],["dT2","端差 ΔT2","K",15],["UA","UA","W/K",100]],calc:v=>{let lm=(v.dT1-v.dT2)/Math.log(v.dT1/v.dT2);return[["对数平均温差",lm,"K"],["传热量 Q",v.UA*lm,"W"]]}},
+{cat:"传热学",name:"集总参数法",desc:"Bi<0.1 时温度均匀衰减。",f:"Bi=hLc/k；τ=ρcV/(hA)；(T−T∞)/(Ti−T∞)=exp(−t/τ)",in:[["h","h","W/(m²·K)",50],["Lc","特征长度 Lc=V/A","m",0.01],["k","导热系数 k","W/(m·K)",15],["rho","密度 ρ","kg/m³",8000],["cp","比热 cp","J/(kg·K)",500],["t","时间 t","s",60]],calc:v=>{let Bi=v.h*v.Lc/v.k,tau=v.rho*v.cp*v.Lc/v.h;return[["毕渥数 Bi",Bi,"-"],["集总法适用",Bi<0.1?"是（Bi<0.1）":"否（Bi≥0.1）",""],["时间常数 τ",tau,"s"],["温度比 (T−T∞)/(Ti−T∞)",Math.exp(-v.t/tau),"-"]]}},
+{cat:"传热学",name:"翅片效率",desc:"等截面直翅片（绝热端近似）。",f:"η_f = tanh(mL)/(mL)，m=√(hP/(kAc))",in:[["h","h","W/(m²·K)",50],["P","翅片周长 P","m",0.04],["k","导热系数 k","W/(m·K)",180],["Ac","截面积 Ac","m²",2e-5],["L","翅长 L","m",0.03]],calc:v=>{let m=Math.sqrt(v.h*v.P/(v.k*v.Ac));return[["m",m,"1/m"],["mL",m*v.L,"-"],["翅片效率 η_f",Math.tanh(m*v.L)/(m*v.L),"-"]]}},
+{cat:"传热学",name:"α / Fo / Bi 无量纲数",desc:"热扩散率、傅里叶数、毕渥数。",f:"α=k/(ρcp)；Fo=αt/L²；Bi=hL/k",in:[["k","k","W/(m·K)",0.6],["rho","ρ","kg/m³",1000],["cp","cp","J/(kg·K)",4180],["t","时间 t","s",60],["L","特征长度 L","m",0.01],["h","h","W/(m²·K)",500]],calc:v=>{let al=v.k/(v.rho*v.cp);return[["热扩散率 α",al,"m²/s"],["傅里叶数 Fo",al*v.t/(v.L*v.L),"-"],["毕渥数 Bi",v.h*v.L/v.k,"-"],["普朗特数 Pr（需 μ 时另算）","—",""]]}},
+{cat:"传热学",name:"物性速查（空气/水/血液）",desc:"按温度估算：空气理想气体+黏度近似；水密度/黏度经验式；血液取常用常数。",f:"空气 ρ=p/(287T)；水 μ≈2.414e-5·10^(247.8/(T−140)) Pa·s（T in K）",in:[["T","温度","°C",37],["p","压力（空气用）","Pa",101325]],calc:v=>{let TK=v.T+273.15;let rhoAir=v.p/(287*TK),muAir=1.716e-5*Math.pow(TK/273.15,0.735);let muW=2.414e-5*Math.pow(10,247.8/(TK-140));let rhoW=999.84+0.067*v.T-0.009*v.T*v.T;return[["空气密度",rhoAir,"kg/m³"],["空气黏度",muAir,"Pa·s"],["水密度（近似）",rhoW,"kg/m³"],["水黏度",muW,"Pa·s"],["水黏度",muW*1000,"cP"],["血液密度（常用）",1060,"kg/m³"],["血液黏度高剪切（常用）",3.5,"mPa·s"]]}},
+{cat:"传热学",name:"池沸腾 CHF（Zuber）",desc:"饱和池沸腾临界热流密度估算（水-大气压量级校核）。",f:"q_max=0.149·h_fg·ρv·[σg(ρl−ρv)]^¼",in:[["hfg","汽化潜热 h_fg","kJ/kg",2257],["rhov","蒸气密度 ρv","kg/m³",0.597],["rhol","液体密度 ρl","kg/m³",958],["sig","表面张力 σ","N/m",0.0589]],calc:v=>[["临界热流密度 q_max",0.149*v.hfg*1000*v.rhov*Math.pow(v.sig*9.80665*(v.rhol-v.rhov),0.25)/1e6,"MW/m²"]]},
+{cat:"传热学",name:"太阳得热",desc:"辐照吸收得热。",f:"Q = α·G·A",in:[["G","辐照度 G","W/m²",800],["al","吸收率 α","-",0.9],["A","面积 A","m²",1]],calc:v=>[["得热量 Q",v.al*v.G*v.A,"W"]]},
+/* 跨学科 */
+{cat:"跨学科",name:"薄壁圆筒环向应力",desc:"内压薄壁圆筒/血管壁环向与轴向应力。",f:"σ_hoop = pr/t；σ_axial = pr/(2t)",in:[["p","内压 p","Pa",16000],["r","半径 r","mm",5],["t","壁厚 t","mm",0.5]],calc:v=>[["环向应力",v.p*(v.r/1e3)/(v.t/1e3)/1e6,"MPa"],["轴向应力",v.p*(v.r/1e3)/(2*v.t/1e3)/1e6,"MPa"]]},
+{cat:"跨学科",name:"电机转矩-功率-电流",desc:"P=τω；τ=kt·I。",f:"P = τ·2πn/60；τ = kt·I",in:[["n","转速 n","rpm",46000],["tau","转矩 τ","mN·m",10],["kt","转矩系数 kt","mN·m/A",10]],calc:v=>{let w=2*PI*v.n/60;return[["角速度 ω",w,"rad/s"],["机械功率 P",v.tau*1e-3*w,"W"],["所需电流 I",v.tau/v.kt,"A"],["所需电流 I",v.tau/v.kt*1000,"mA"]]}},
+{cat:"跨学科",name:"电池续航",desc:"容量、负载电流与续航；C 倍率。",f:"t = 容量/电流；C = I/容量(Ah)",in:[["cap","容量","mAh",3000],["I","负载电流","mA",500],["V","电压","V",3.7]],calc:v=>[["续航时间",v.cap/v.I,"h"],["放电倍率",v.I/v.cap,"C"],["能量",v.cap/1000*v.V,"Wh"]]},
+{cat:"跨学科",name:"声压级叠加",desc:"多个声源 dB 能量叠加。",f:"L = 10·log10(Σ10^(Li/10))",in:[["L1","声源1","dB",70],["L2","声源2","dB",70],["L3","声源3（无填 −100）","dB",-100]],calc:v=>[["合成声压级",10*Math.log10(Math.pow(10,v.L1/10)+Math.pow(10,v.L2/10)+Math.pow(10,v.L3/10)),"dB"]]},
+{cat:"跨学科",name:"透镜公式 / NA",desc:"薄透镜成像与数值孔径。",f:"1/f=1/u+1/v；NA=n·sinθ",in:[["f","焦距 f","mm",50],["u","物距 u","mm",200],["n","折射率 n","-",1],["theta","半孔径角 θ","deg",30]],calc:v=>[["像距 v",1/(1/v.f-1/v.u),"mm"],["放大率 m",-(1/(1/v.f-1/v.u))/v.u,"-"],["数值孔径 NA",v.n*Math.sin(v.theta*PI/180),"-"]]}
+];
+const cats=[...new Set(T.map(t=>t.cat))];
+let curCat=null,curTool=null;
+const catsEl=document.getElementById('cats'),toolsEl=document.getElementById('tools'),panel=document.getElementById('panel'),q=document.getElementById('q');
+cats.forEach(c=>{let b=document.createElement('button');b.textContent=c;b.onclick=()=>{curCat=(curCat===c?null:c);curTool=null;render()};catsEl.appendChild(b)});
+function render(){
+ [...catsEl.children].forEach(b=>b.classList.toggle('on',b.textContent===curCat));
+ toolsEl.innerHTML='';
+ if(!curCat){panel.innerHTML='<div class="hint">点击上方类别按钮开始（默认不选）</div>';return}
+ T.filter(t=>t.cat===curCat).forEach(t=>{let b=document.createElement('button');b.textContent=t.name;if(t===curTool)b.classList.add('on');b.onclick=()=>{curTool=(curTool===t?null:t);render()};toolsEl.appendChild(b)});
+ if(!curTool){panel.innerHTML='<div class="hint">选择上方一个工具</div>';return}
+ let t=curTool;
+ panel.innerHTML='<h2>'+t.name+'</h2><div class="desc">'+t.desc+'</div><div class="formula">'+t.f+'</div><div class="grid">'+
+  t.in.map(i=>'<div><label>'+i[1]+' ('+i[2]+')</label><input data-id="'+i[0]+'" type="number" step="any" value="'+i[3]+'"></div>').join('')+
+  '</div><table><tbody id="out"></tbody></table>';
+ panel.querySelectorAll('input').forEach(inp=>inp.oninput=calc);calc();
+}
+function calc(){if(!curTool)return;let v={};panel.querySelectorAll('input').forEach(i=>v[i.dataset.id]=parseFloat(i.value));
+ let rows;try{rows=curTool.calc(v)}catch(e){rows=[["计算错误","检查输入",""]]}
+ document.getElementById('out').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td class="v">'+(typeof r[1]==='number'?fmt(r[1]):r[1])+' '+r[2]+'</td></tr>').join('')}
+q.oninput=()=>{let s=q.value.trim();if(!s)return;let t=T.find(t=>t.name.includes(s)||t.cat.includes(s)||t.desc.includes(s));if(t){curCat=t.cat;curTool=t;render()}};
+render();
+</script></body></html>
